@@ -6,6 +6,15 @@
         <p class="page-desc">{{ meta.desc }}</p>
       </div>
       <div class="page-actions">
+        <button
+          v-if="meta.key === 'soil'"
+          class="btn evidence-entry"
+          type="button"
+          data-testid="open-evidence-view"
+          @click="openEvidence"
+        >
+          层段证据对照
+        </button>
         <button class="btn primary" data-testid="open-create" type="button" @click="openCreate">
           登记{{ meta.entity }}
         </button>
@@ -60,6 +69,15 @@
             >
               {{ action }}
             </button>
+            <button
+              v-if="meta.key === 'soil'"
+              class="link evidence-row-link"
+              type="button"
+              :data-testid="`evidence-row-${row.id}`"
+              @click="openEvidenceForRow(row)"
+            >
+              证据对照
+            </button>
           </td>
         </tr>
         <tr v-if="!rows.length">
@@ -69,6 +87,8 @@
         </tr>
       </tbody>
     </table></div>
+
+    <RootAdoptionPanel v-if="meta.key === 'root'" />
 
     <div v-if="showCreate" class="modal-backdrop" data-testid="create-modal">
       <form class="modal" @submit.prevent="submitCreate">
@@ -95,6 +115,7 @@
 
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
+import { useRouter } from 'vue-router'
 
 import {
   createEntry,
@@ -104,8 +125,10 @@ import {
   runAction as applyAction,
 } from '@/api/local-service'
 import type { EntryRow } from '@/data/types'
+import RootAdoptionPanel from '@/components/RootAdoptionPanel.vue'
 
 const props = defineProps<{ moduleKey: string }>()
+const router = useRouter()
 const meta = moduleMeta(props.moduleKey)
 const rows = ref<EntryRow[]>([])
 const total = ref(0)
@@ -115,6 +138,15 @@ const filterFields = meta.fields.slice(0, 3)
 const showCreate = ref(false)
 const creating = ref(false)
 const createValues = ref<Record<string, string>>({})
+
+function openEvidence() {
+  void router.push('/soil/evidence')
+}
+
+function openEvidenceForRow(row: EntryRow) {
+  const borehole = String(row['剖面编号'] ?? row['登记编号'] ?? '').trim()
+  void router.push({ path: '/soil/evidence', query: borehole ? { borehole } : {} })
+}
 const stats = computed(() => [
   { label: meta.metrics[0], value: total.value },
   { label: meta.metrics[1], value: rows.value.filter((row) => row.status === meta.statuses[1]).length },
